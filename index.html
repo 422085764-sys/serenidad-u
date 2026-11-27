@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Serenidad U | Salud Mental Estudiantil & IA Preventiva</title>
+    <meta name="description" content="Serenidad U: prototipo académico de una plataforma de bienestar estudiantil con diario emocional, detección preventiva de tendencias con IA y red de apoyo.">
+    <meta property="og:title" content="Serenidad U | Bienestar Estudiantil con IA Preventiva">
+    <meta property="og:description" content="Prototipo académico MVP: diario emocional, métricas de bienestar y alertas preventivas a tu red de apoyo.">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#357ABD">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        serenity: {
+                            50: '#f0f4f9',
+                            100: '#e1e9f3',
+                            200: '#c3d3e7',
+                            300: '#8fb5e3',
+                            400: '#4A90E2',
+                            500: '#3f85d0',
+                            600: '#357ABD',
+                            700: '#2a5f94',
+                            800: '#1d4167',
+                            900: '#142d48',
+                        },
+                        lavender: {
+                            50: '#f6f5fc',
+                            100: '#E8EAF6',
+                            200: '#c5cae9',
+                            300: '#9fa8da',
+                            500: '#7E57C2',
+                            700: '#512da8',
+                        },
+                        mint: {
+                            50: '#f0fdfa',
+                            100: '#E0F2F1',
+                            200: '#b2dfdb',
+                            400: '#4db6ac',
+                            500: '#26A69A',
+                            600: '#00897b',
+                            700: '#00796b',
+                            800: '#00695c',
+                            900: '#004d40',
+                        },
+                        alertSoft: '#FF7043',
+                        warmYellow: '#FFB74D'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .animate-fadeIn {
+            animation: fadeIn 0.35s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Breathing circle: scale driven by JS so it matches the 4-7-8 phases */
+        .breath-circle {
+            transform: scale(1);
+            opacity: 0.6;
+            transition-property: transform, opacity;
+            transition-timing-function: ease-in-out;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .nav-btn.active {
+            background-color: #f0f4f9;
+            color: #357ABD;
+            font-weight: 600;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans text-slate-800 antialiased selection:bg-serenity-100 selection:text-serenity-800">
+
+    <!-- TOP ALERT BANNER / MEDICAL DISCLAIMER -->
+    <div id="top-banner" class="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs sm:text-sm text-amber-900 flex items-center justify-between z-50">
+        <div class="flex items-center space-x-2 max-w-6xl mx-auto w-full">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 flex-shrink-0"></i>
+            <span><strong>Prototipo Académico MVP:</strong> Serenidad U no presta servicios de diagnóstico ni terapia clínica. En caso de crisis o urgencia, contacta a la <strong>Línea de la Vida (800 911 2000)</strong> o servicios de tu campus.</span>
+        </div>
+        <button onclick="document.getElementById('top-banner').style.display='none'" class="text-amber-700 hover:text-amber-900 ml-2">
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
+
+    <!-- MAIN APP WRAPPER -->
+    <div class="flex flex-1 overflow-hidden">
+
+        <!-- Mobile sidebar backdrop -->
+        <div id="sidebar-backdrop" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-slate-900/40 z-30 md:hidden"></div>
+
+        <!-- SIDEBAR NAVIGATION -->
+        <aside id="sidebar" class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between transition-all duration-300 z-40 fixed md:relative -translate-x-full md:translate-x-0 h-full">
+            <div>
+                <!-- Brand Header -->
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-serenity-400 to-lavender-500 flex items-center justify-center text-white shadow-md shadow-serenity-200">
+                            <i data-lucide="heart-pulse" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-lg leading-none text-slate-900">Serenidad U</h1>
+                            <span class="text-[10px] text-serenity-600 font-medium tracking-wider uppercase">Bienestar Digital</span>
+                        </div>
+                    </div>
+                    <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="p-3 space-y-1">
+                    <button data-tab="tab-hero" onclick="switchTab('tab-hero')" class="nav-btn active flex items-center space-x-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-serenity-600">
+                        <i data-lucide="home" class="w-4 h-4"></i>
+                        <span>Inicio & Propuesta</span>
+                    </button>
+                    
+                    <button data-tab="tab-dashboard" onclick="switchTab('tab-dashboard')" class="nav-btn flex items-center space-x-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-serenity-600">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        <span>Dashboard Estudiantil</span>
+                    </button>
+
+                    <button data-tab="tab-diario" onclick="switchTab('tab-diario')" class="nav-btn flex items-center space-x-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-serenity-600">
+                        <i data-lucide="book-open" class="w-4 h-4"></i>
+                        <span>Diario Emocional</span>
+                    </button>
+
+                    <button data-tab="tab-tendencias" onclick="switchTab('tab-tendencias')" class="nav-btn flex items-center space-x-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-serenity-600">
+                        <i data-lucide="line-chart" class="w-4 h-4"></i>
+                        <span>Tendencias & Métricas</span>
+                    </button>
+
+                    <button data-tab="tab-alertas" onclick="switchTab('tab-alertas')" class="nav-btn flex items-center space-x-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-serenity-600">
+                        <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                        <span class="text-left">Alertas Inteligentes</span>
+                        <span id="alert-badge" class="ml-auto whitespace-nowrap bg-alertSoft text-white text-[10px] font-bold px-2 py-0.5 rounded-full">1 Activa</span>
+                    </button>
+
+                    <button data-tab="tab-red" onclick="switchTab('tab-red')" class="nav-btn flex items-center space-x-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-serenity-600">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        <span>Red de Apoyo</span>
+                    </button>
+
+                    <button data-tab="tab-recomendaciones" onclick="switchTab('tab-recomendaciones')" class="nav-btn flex items-center space-x-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-serenity-600">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Recomendaciones</span>
+                    </button>
+
+                    <div class="pt-3 pb-1 px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Especificación Técnica</div>
+
+                    <button data-tab="tab-ia" onclick="switchTab('tab-ia')" class="nav-btn flex items-center space-x-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-serenity-600">
+                        <i data-lucide="brain-circuit" class="w-4 h-4 text-lavender-500"></i>
+                        <span>IA & NLP Aplicado</span>
+                    </button>
+
+                    <button data-tab="tab-gcp" onclick="switchTab('tab-gcp')" class="nav-btn flex items-center space-x-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50 hover:text-serenity-600">
+                        <i data-lucide="cloud" class="w-4 h-4 text-serenity-400"></i>
+                        <span>Arquitectura Cloud</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- User Profile / Security Microcopy -->
+            <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+                <div class="flex items-center space-x-3 mb-3">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120" alt="Avatar" class="w-9 h-9 rounded-full object-cover ring-2 ring-serenity-400/30">
+                    <div class="overflow-hidden">
+                        <p class="text-xs font-semibold text-slate-800 truncate">Valeria Morales</p>
+                        <p class="text-[10px] text-slate-500 truncate">Ing. en Sistemas (Sem. 6)</p>
+                    </div>
+                </div>
+                <div class="flex items-center text-[10px] text-mint-700 bg-mint-50 border border-mint-100 rounded-lg p-2 space-x-1.5">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                    <span>Cifrado E2E Activo · Privado</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CONTENT AREA -->
+        <main class="flex-1 overflow-y-auto bg-slate-50 flex flex-col relative">
+            
+            <!-- Mobile Top Header -->
+            <header class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 rounded-lg bg-serenity-400 flex items-center justify-center text-white">
+                        <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+                    </div>
+                    <span class="font-bold text-slate-800">Serenidad U</span>
+                </div>
+                <button onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </header>
+
+            <!-- SECTIONS WRAPPER -->
+            <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full flex-1">
+                
+                <!-- SECTION 1: HERO / LANDING -->
+                <section id="tab-hero" class="tab-content block space-y-8 animate-fadeIn">
+                    <!-- Hero Banner -->
+                    <div class="relative bg-gradient-to-br from-serenity-600 via-serenity-800 to-lavender-700 text-white rounded-3xl p-8 sm:p-12 overflow-hidden shadow-xl">
+                        <div class="absolute -right-10 -bottom-10 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
+                        <div class="relative z-10 max-w-2xl space-y-4">
+                            <span class="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-md border border-white/20 px-3.5 py-1 rounded-full text-xs font-medium text-serenity-100">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-mint-500"></i>
+                                <span>Salud Mental Universitaria con IA Preventiva</span>
+                            </span>
+                            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+                                Tu espacio seguro para no transitar la ansiedad en soledad.
+                            </h1>
+                            <p class="text-slate-200 text-sm sm:text-base leading-relaxed">
+                                Serenidad U analiza discretamente tus registros emocionales diarios. Si detecta una tendencia sostenida de agotamiento o angustia, activa alertas preventivas a tu red de confianza sin exponer los detalles íntimos de tu diario.
+                            </p>
+                            <div class="pt-4 flex flex-wrap gap-4">
+                                <button onclick="switchTab('tab-diario')" class="bg-white text-serenity-800 font-semibold px-6 py-3 rounded-xl hover:bg-slate-100 transition shadow-lg flex items-center space-x-2 text-sm">
+                                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                    <span>Registrar estado de hoy</span>
+                                </button>
+                                <button onclick="switchTab('tab-gcp')" class="bg-white/10 backdrop-blur-md border border-white/30 text-white font-medium px-6 py-3 rounded-xl hover:bg-white/20 transition flex items-center space-x-2 text-sm">
+                                    <i data-lucide="cpu" class="w-4 h-4"></i>
+                                    <span>Ver Arquitectura GCP</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Problem & Impact Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mb-4">
+                                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-lg mb-2">El Problema Silencioso</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                El 60% de los estudiantes universitarios reportan ansiedad severa, pero más de la mitad no busca ayuda profesional por temor al estigma o por no percibir la gravedad progresiva de su deterioro emocional.
+                            </p>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 rounded-xl bg-serenity-100 text-serenity-600 flex items-center justify-center mb-4">
+                                <i data-lucide="trending-down" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-lg mb-2">Detección de Tendencia</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                No juzgamos un "mal día aislado". Nuestro motor ML evalúa la persistencia del estrés y la pérdida de energía durante 3 a 7 días continuos antes de encender señales de alerta.
+                            </p>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 rounded-xl bg-mint-100 text-mint-700 flex items-center justify-center mb-4">
+                                <i data-lucide="shield-check" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-lg mb-2">Privacidad Estricta</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Tus contactos seleccionados reciben solo señales de advertencia con recomendaciones de acompañamiento ("Diego necesita un mensaje hoy"), nunca el texto de tus escritos.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Target Audience Section -->
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200">
+                        <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">Ecosistema Universitario Conectado</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                                <i data-lucide="graduation-cap" class="w-6 h-6 text-serenity-600 mx-auto mb-2"></i>
+                                <span class="font-semibold text-xs text-slate-800 block">Estudiantes</span>
+                                <span class="text-[11px] text-slate-500">Auto-Monitoreo Íntimo</span>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                                <i data-lucide="users" class="w-6 h-6 text-lavender-500 mx-auto mb-2"></i>
+                                <span class="font-semibold text-xs text-slate-800 block">Red de Apoyo</span>
+                                <span class="text-[11px] text-slate-500">Amigos & Familia</span>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                                <i data-lucide="stethoscope" class="w-6 h-6 text-mint-500 mx-auto mb-2"></i>
+                                <span class="font-semibold text-xs text-slate-800 block">Psicólogos Campus</span>
+                                <span class="text-[11px] text-slate-500">Intervención Temprana</span>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                                <i data-lucide="book-open" class="w-6 h-6 text-amber-500 mx-auto mb-2"></i>
+                                <span class="font-semibold text-xs text-slate-800 block">Tutores Académicos</span>
+                                <span class="text-[11px] text-slate-500">Acompañamiento</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 2: DASHBOARD ESTUDIANTIL -->
+                <section id="tab-dashboard" class="tab-content hidden space-y-6">
+                    <!-- Dashboard Header -->
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800">Hola, Valeria 👋</h2>
+                            <p class="text-xs text-slate-500">Resumen de tu estado de salud emocional e indicadores de las últimas semanas.</p>
+                        </div>
+                        <button onclick="switchTab('tab-diario')" class="bg-serenity-600 hover:bg-serenity-700 text-white font-medium px-4 py-2 rounded-xl text-xs flex items-center space-x-2 shadow-sm transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Nuevo Registro</span>
+                        </button>
+                    </div>
+
+                    <!-- Metrics Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <!-- Score Emocional -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                                <span>Score Bienestar</span>
+                                <i data-lucide="activity" class="w-4 h-4 text-serenity-400"></i>
+                            </div>
+                            <div class="my-3">
+                                <span id="kpi-score" class="text-3xl font-extrabold text-slate-800">62</span>
+                                <span class="text-xs text-slate-400">/100</span>
+                            </div>
+                            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                <div id="kpi-score-bar" class="bg-serenity-400 h-full rounded-full transition-all duration-500" style="width: 62%"></div>
+                            </div>
+                            <span id="kpi-score-status" class="text-[10px] text-amber-600 font-medium mt-2 block">Estado: Moderado</span>
+                        </div>
+
+                        <!-- Racha de Registros -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                                <span>Racha Continua</span>
+                                <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i>
+                            </div>
+                            <div class="my-3">
+                                <span id="kpi-streak" class="text-3xl font-extrabold text-slate-800">5</span>
+                                <span class="text-xs text-slate-400">días</span>
+                            </div>
+                            <div class="text-[11px] text-mint-700 flex items-center space-x-1">
+                                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                                <span>Constancia excelente</span>
+                            </div>
+                        </div>
+
+                        <!-- Tendencia 4 Semanas -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                                <span>Tendencia (4 sem)</span>
+                                <i data-lucide="trending-down" class="w-4 h-4 text-alertSoft"></i>
+                            </div>
+                            <div class="my-3">
+                                <span class="text-2xl font-bold text-slate-800">-14%</span>
+                                <span class="text-[10px] text-slate-400 block">vs. mes anterior</span>
+                            </div>
+                            <span class="text-[10px] text-slate-500">Causa: Exámenes finales</span>
+                        </div>
+
+                        <!-- Entradas Totales -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                                <span>Entradas Totales</span>
+                                <i data-lucide="book-marked" class="w-4 h-4 text-lavender-500"></i>
+                            </div>
+                            <div class="my-3">
+                                <span id="kpi-total-entries" class="text-3xl font-extrabold text-slate-800">28</span>
+                                <span class="text-xs text-slate-400">notas</span>
+                            </div>
+                            <span id="kpi-last-entry" class="text-[10px] text-slate-500">Última: Hoy 09:30 AM</span>
+                        </div>
+
+                        <!-- Alertas Activas -->
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                                <span>Alertas Activas</span>
+                                <i data-lucide="bell" class="w-4 h-4 text-alertSoft"></i>
+                            </div>
+                            <div class="my-3 flex items-baseline space-x-1">
+                                <span id="kpi-alerts-count" class="text-3xl font-extrabold text-alertSoft">1</span>
+                                <span class="text-xs text-slate-400">preventiva</span>
+                            </div>
+                            <button onclick="switchTab('tab-alertas')" class="text-[10px] text-serenity-600 underline font-medium text-left hover:text-serenity-800">
+                                Ver detalle de alerta &rarr;
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Main Dashboard Content Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Recent Activity List -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h3 class="font-bold text-slate-800 text-sm flex items-center space-x-2">
+                                    <i data-lucide="clock" class="w-4 h-4 text-serenity-600"></i>
+                                    <span>Últimas Entradas Registradas</span>
+                                </h3>
+                                <button onclick="showAllEntries()" class="text-xs text-serenity-600 hover:underline">Ver todas</button>
+                            </div>
+
+                            <div id="dashboard-recent-entries" class="space-y-3">
+                                <!-- Dynamic Entries Inserted Here -->
+                            </div>
+                        </div>
+
+                        <!-- Quick Actions & Status Summary -->
+                        <div class="space-y-6">
+                            <!-- Emotional Weather Card -->
+                            <div class="bg-gradient-to-br from-lavender-50 to-serenity-50 p-6 rounded-2xl border border-lavender-100 space-y-3">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 rounded-full bg-lavender-500 text-white flex items-center justify-center font-bold text-lg">
+                                        🌧️
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-slate-800 text-sm">Clima Emocional Semanal</h4>
+                                        <p class="text-xs text-slate-500">Procesado por Gemini NLP</p>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    Se detecta recurrencia de patrones de <strong>Ansiedad (45%)</strong> y <strong>Agotamiento (30%)</strong> vinculados al contexto académico (proyectos de cierre).
+                                </p>
+                            </div>
+
+                            <!-- Emergency Support Direct Action -->
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                                <h4 class="font-bold text-xs text-slate-700 uppercase tracking-wider">¿Necesitas hablar con alguien hoy?</h4>
+                                <p class="text-xs text-slate-500">Contacta directamente al Departamento de Psicología de tu campus universitario de forma anónima.</p>
+                                <button onclick="showToast('Solicitud enviada al Centro de Salud Estudiantil. Un psicólogo se pondrá en contacto por el canal privado institucional.')" class="w-full bg-mint-50 border border-mint-200 text-mint-700 font-semibold py-2.5 rounded-xl text-xs hover:bg-mint-100 transition flex items-center justify-center space-x-2">
+                                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                                    <span>Solicitar Orientación Breve</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 3: DIARIO EMOCIONAL INTERACTIVO -->
+                <section id="tab-diario" class="tab-content hidden space-y-6">
+                    <div class="max-w-3xl mx-auto space-y-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800">Diario Emocional Íntimo</h2>
+                            <p class="text-xs text-slate-500">Escribe libremente. Tus entradas se almacenan de forma segura y se analizan localmente para darte insights personales.</p>
+                        </div>
+
+                        <!-- Form Card -->
+                        <form id="journal-form" onsubmit="handleJournalSubmit(event)" class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                            
+                            <!-- Emotion Selector -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">1. ¿Cómo te sientes principalmente hoy?</label>
+                                <div class="grid grid-cols-3 sm:grid-cols-6 gap-3" id="emotion-selector">
+                                    <button type="button" onclick="selectEmotion(this, 'Feliz', '😊')" class="emotion-btn flex flex-col items-center p-3 rounded-xl border border-slate-200 hover:border-serenity-400 hover:bg-serenity-50 transition">
+                                        <span class="text-2xl mb-1">😊</span>
+                                        <span class="text-xs font-medium text-slate-700">Feliz</span>
+                                    </button>
+                                    <button type="button" onclick="selectEmotion(this, 'Tranquilo', '😌')" class="emotion-btn flex flex-col items-center p-3 rounded-xl border border-slate-200 hover:border-serenity-400 hover:bg-serenity-50 transition">
+                                        <span class="text-2xl mb-1">😌</span>
+                                        <span class="text-xs font-medium text-slate-700">Tranquilo</span>
+                                    </button>
+                                    <button type="button" onclick="selectEmotion(this, 'Ansioso', '😰')" class="emotion-btn flex flex-col items-center p-3 rounded-xl border border-slate-200 hover:border-serenity-400 hover:bg-serenity-50 transition">
+                                        <span class="text-2xl mb-1">😰</span>
+                                        <span class="text-xs font-medium text-slate-700">Ansioso</span>
+                                    </button>
+                                    <button type="button" onclick="selectEmotion(this, 'Triste', '😢')" class="emotion-btn flex flex-col items-center p-3 rounded-xl border border-slate-200 hover:border-serenity-400 hover:bg-serenity-50 transition">
+                                        <span class="text-2xl mb-1">😢</span>
+                                        <span class="text-xs font-medium text-slate-700">Triste</span>
+                                    </button>
+                                    <button type="button" onclick="selectEmotion(this, 'Agotado', '😫')" class="emotion-btn flex flex-col items-center p-3 rounded-xl border border-slate-200 hover:border-serenity-400 hover:bg-serenity-50 transition">
+                                        <span class="text-2xl mb-1">😫</span>
+                                        <span class="text-xs font-medium text-slate-700">Agotado</span>
+                                    </button>
+                                    <button type="button" onclick="selectEmotion(this, 'Enojado', '😡')" class="emotion-btn flex flex-col items-center p-3 rounded-xl border border-slate-200 hover:border-serenity-400 hover:bg-serenity-50 transition">
+                                        <span class="text-2xl mb-1">😡</span>
+                                        <span class="text-xs font-medium text-slate-700">Enojado</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Sliders for Energy and Stress -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                                <div>
+                                    <div class="flex justify-between items-center mb-2">
+                                        <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Nivel de Energía</label>
+                                        <span id="energy-val" class="text-xs font-bold text-serenity-600">4 / 10</span>
+                                    </div>
+                                    <input type="range" id="energy-range" min="1" max="10" value="4" oninput="document.getElementById('energy-val').innerText = this.value + ' / 10'" class="w-full accent-serenity-600 h-2 bg-slate-100 rounded-lg cursor-pointer">
+                                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                                        <span>Agotado</span>
+                                        <span>Energizado</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between items-center mb-2">
+                                        <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">Nivel de Estrés</label>
+                                        <span id="stress-val" class="text-xs font-bold text-alertSoft">8 / 10</span>
+                                    </div>
+                                    <input type="range" id="stress-range" min="1" max="10" value="8" oninput="document.getElementById('stress-val').innerText = this.value + ' / 10'" class="w-full accent-alertSoft h-2 bg-slate-100 rounded-lg cursor-pointer">
+                                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                                        <span>Sin Estrés</span>
+                                        <span>Extremo</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Context Tags -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">2. Contextos de hoy (Selecciona los aplicables)</label>
+                                <div class="flex flex-wrap gap-2" id="context-tags">
+                                    <button type="button" onclick="toggleTag(this)" class="tag-btn text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium active bg-serenity-100 text-serenity-800 border-serenity-300">Examen / Entrega</button>
+                                    <button type="button" onclick="toggleTag(this)" class="tag-btn text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium">Familia</button>
+                                    <button type="button" onclick="toggleTag(this)" class="tag-btn text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium">Pareja</button>
+                                    <button type="button" onclick="toggleTag(this)" class="tag-btn text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium active bg-serenity-100 text-serenity-800 border-serenity-300">Poco Sueño</button>
+                                    <button type="button" onclick="toggleTag(this)" class="tag-btn text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium">Salud Física</button>
+                                    <button type="button" onclick="toggleTag(this)" class="tag-btn text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium">Finanzas</button>
+                                </div>
+                            </div>
+
+                            <!-- Free Text Area -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">3. Describe libremente lo que estás experimentando</label>
+                                <textarea id="journal-text" rows="4" required class="w-full p-4 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-serenity-400 focus:outline-none transition resize-none placeholder:text-slate-400" placeholder="Me siento abrumado por el proyecto final de algoritmos, siento que no me dará tiempo y no he dormido bien en dos días..."></textarea>
+                            </div>
+
+                            <!-- Simulated NLP Trigger Button -->
+                            <div class="pt-2 flex items-center justify-between">
+                                <span class="text-[11px] text-slate-400 flex items-center space-x-1">
+                                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                    <span>Análisis local mediante Vertex NLP API (Mock)</span>
+                                </span>
+                                <button type="submit" class="bg-serenity-600 hover:bg-serenity-700 text-white font-semibold px-6 py-2.5 rounded-xl text-sm shadow-md transition flex items-center space-x-2">
+                                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                    <span>Guardar & Analizar con IA</span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Journal History -->
+                        <div id="journal-history" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 scroll-mt-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                                <h3 class="font-bold text-slate-800 text-sm flex items-center space-x-2">
+                                    <i data-lucide="history" class="w-4 h-4 text-serenity-600"></i>
+                                    <span>Historial de Entradas</span>
+                                    <span id="history-count" class="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0 entradas</span>
+                                </h3>
+                                <label class="flex items-center space-x-2 text-xs text-slate-500">
+                                    <span>Filtrar:</span>
+                                    <select id="history-filter" onchange="renderHistory()" class="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-serenity-400">
+                                        <option value="all">Todas las emociones</option>
+                                        <option value="Feliz">😊 Feliz</option>
+                                        <option value="Tranquilo">😌 Tranquilo</option>
+                                        <option value="Ansioso">😰 Ansioso</option>
+                                        <option value="Triste">😢 Triste</option>
+                                        <option value="Agotado">😫 Agotado</option>
+                                        <option value="Enojado">😡 Enojado</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div id="history-entries" class="space-y-3">
+                                <!-- Dynamic history inserted here -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 4: PANEL DE TENDENCIAS Y MÉTRICAS -->
+                <section id="tab-tendencias" class="tab-content hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Análisis Temporal de Bienestar</h2>
+                        <p class="text-xs text-slate-500">Visualización analítica basada en las entradas registradas durante el último mes.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Chart Line: Evolution -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <h3 class="font-bold text-sm text-slate-800 flex items-center justify-between">
+                                <span>Evolución de Estrés vs. Energía</span>
+                                <span class="text-[10px] text-slate-400 font-normal">Últimas 4 Semanas</span>
+                            </h3>
+                            <div class="h-64 relative">
+                                <canvas id="chart-evolution"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Chart Donut: Emotion Distribution -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <h3 class="font-bold text-sm text-slate-800 flex items-center justify-between">
+                                <span>Distribución de Emociones Declaradas</span>
+                                <span class="text-[10px] text-slate-400 font-normal">Frecuencia Relativa</span>
+                            </h3>
+                            <div class="h-64 relative flex items-center justify-center">
+                                <canvas id="chart-distribution"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Context Analysis & Insights Engine -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center space-x-2">
+                            <i data-lucide="cpu" class="w-4 h-4 text-lavender-500"></i>
+                            <span>Patrones Detectados por el Modelo Predictivo de Series de Tiempo</span>
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-100 space-y-1">
+                                <span class="text-xs font-bold text-amber-800 block">Patrón de Fin de Semana</span>
+                                <p class="text-xs text-amber-900/80 leading-relaxed">
+                                    Los domingos por la tarde muestran un pico del <strong>35% adicional en estrés</strong> correlacionado con entregas de inicio de semana.
+                                </p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-serenity-50 border border-serenity-100 space-y-1">
+                                <span class="text-xs font-bold text-serenity-800 block">Factor Sueño</span>
+                                <p class="text-xs text-serenity-900/80 leading-relaxed">
+                                    Cuando la etiqueta "Poco Sueño" se activa, el score de bienestar cae en promedio <strong>22 puntos</strong> en las siguientes 24 horas.
+                                </p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-mint-50 border border-mint-100 space-y-1">
+                                <span class="text-xs font-bold text-mint-800 block">Recuperación Emocional</span>
+                                <p class="text-xs text-mint-900/80 leading-relaxed">
+                                    Realizar ejercicios de respiración guiada reduce el nivel de estrés percibido en <strong>1.8 puntos</strong> en el registro posterior.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 5: ALERTAS INTELIGENTES -->
+                <section id="tab-alertas" class="tab-content hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Módulo de Alertas Preventivas</h2>
+                        <p class="text-xs text-slate-500">Detección automatizada de patrones de deterioro emocional continuo basada en reglas de ML.</p>
+                    </div>
+
+                    <!-- Rules Banner -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">¿Cómo funciona la regla de deterioro sostenido?</h3>
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
+                            <div class="flex items-center space-x-2 bg-slate-50 p-3 rounded-xl border border-slate-100 flex-1">
+                                <span class="w-6 h-6 rounded-full bg-alertSoft text-white font-bold flex items-center justify-center text-xs">1</span>
+                                <span>3+ días consecutivos con emoción negativa (Ansioso, Triste, Agotado).</span>
+                            </div>
+                            <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 hidden sm:block"></i>
+                            <div class="flex items-center space-x-2 bg-slate-50 p-3 rounded-xl border border-slate-100 flex-1">
+                                <span class="w-6 h-6 rounded-full bg-alertSoft text-white font-bold flex items-center justify-center text-xs">2</span>
+                                <span>Estrés &ge; 7 y Energía &le; 4 sostenidos en la ventana temporal.</span>
+                            </div>
+                            <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 hidden sm:block"></i>
+                            <div class="flex items-center space-x-2 bg-mint-50 border border-mint-200 p-3 rounded-xl flex-1 text-mint-800">
+                                <i data-lucide="send" class="w-4 h-4 text-mint-600"></i>
+                                <span>Notificación discreta a la red de apoyo sin exponer el diario.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active Alerts Matrix -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 text-sm">Historial y Estado de Alertas Generadas</h3>
+                            <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">2 Registros</span>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            <!-- Alert Item 1 -->
+                            <div id="alert-item-1" class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition">
+                                <div class="flex items-start space-x-3">
+                                    <div id="alert-item-1-icon" class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <i data-lucide="alert-circle" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center space-x-2">
+                                            <span class="font-bold text-sm text-slate-800">Deterioro Sostenido Detectado</span>
+                                            <span id="alert-item-1-status" class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Alerta Moderada</span>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-0.5">3 días continuos de ansiedad severa + alto estrés escolar (05 al 07 Nov).</p>
+                                    </div>
+                                </div>
+                                <div id="alert-item-1-actions" class="flex items-center space-x-2 w-full sm:w-auto justify-end">
+                                    <button onclick="triggerNotificationSim('Diego Ramírez', 'Alerta Moderada')" class="bg-serenity-50 text-serenity-700 hover:bg-serenity-100 border border-serenity-200 text-xs px-3 py-1.5 rounded-lg font-medium transition">
+                                        Notificar a Diego
+                                    </button>
+                                    <button onclick="resolveAlert()" class="bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs px-3 py-1.5 rounded-lg font-medium transition">
+                                        Resolver
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Alert Item 2 -->
+                            <div class="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition opacity-75">
+                                <div class="flex items-start space-x-3">
+                                    <div class="w-9 h-9 rounded-xl bg-mint-100 text-mint-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center space-x-2">
+                                            <span class="font-bold text-sm text-slate-800">Pico de Ansiedad Transitorio</span>
+                                            <span class="bg-slate-100 text-slate-600 text-[10px] font-medium px-2 py-0.5 rounded-full">Resuelta</span>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-0.5">Detectado el 24 Oct. Desactivada automáticamente tras recuperación en 48h.</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs text-slate-400 font-medium">Atendida por Tutor</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 6: RED DE APOYO -->
+                <section id="tab-red" class="tab-content hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Red de Apoyo Personal</h2>
+                        <p class="text-xs text-slate-500">Personas de confianza que recibirán una notificación discreta si la plataforma detecta un patrón de deterioro sostenido.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Contacts Management -->
+                        <div class="lg:col-span-2 space-y-4">
+                            <div class="flex justify-between items-center">
+                                <h3 class="font-bold text-sm text-slate-800">Contactos Configurados</h3>
+                                <button onclick="showToast('Modal para agregar nuevo contacto de confianza (Simulado)')" class="text-xs bg-serenity-600 text-white px-3 py-1.5 rounded-lg font-medium hover:bg-serenity-700 transition flex items-center space-x-1">
+                                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                                    <span>Agregar Contacto</span>
+                                </button>
+                            </div>
+
+                            <div class="space-y-3">
+                                <!-- Contact 1 -->
+                                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 rounded-full bg-serenity-100 text-serenity-700 font-bold flex items-center justify-center text-sm">
+                                            DR
+                                        </div>
+                                        <div>
+                                            <h4 class="font-bold text-sm text-slate-800">Diego Ramírez</h4>
+                                            <span class="text-xs text-slate-500">Amigo de Confianza · diego.r@ejemplo.com</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-3 w-full sm:w-auto justify-between sm:justify-end">
+                                        <span class="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-full font-semibold">Alerta Moderada +</span>
+                                        <button onclick="triggerNotificationSim('Diego Ramírez', 'Alerta Moderada')" class="text-xs text-serenity-600 hover:text-serenity-800 font-medium">Probar señal</button>
+                                    </div>
+                                </div>
+
+                                <!-- Contact 2 -->
+                                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 rounded-full bg-lavender-100 text-lavender-700 font-bold flex items-center justify-center text-sm">
+                                            CM
+                                        </div>
+                                        <div>
+                                            <h4 class="font-bold text-sm text-slate-800">Dra. Camila Mendoza</h4>
+                                            <span class="text-xs text-slate-500">Psicóloga Universitaria · Bienestar Estudiantil</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-3 w-full sm:w-auto justify-between sm:justify-end">
+                                        <span class="text-[10px] bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-full font-semibold">Alerta Crítica</span>
+                                        <button onclick="triggerNotificationSim('Dra. Camila Mendoza', 'Alerta Crítica')" class="text-xs text-serenity-600 hover:text-serenity-800 font-medium">Probar señal</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notification Preview Simulator -->
+                        <div class="bg-slate-900 text-slate-100 p-6 rounded-2xl shadow-lg space-y-4 relative overflow-hidden">
+                            <div class="absolute top-0 right-0 p-4 opacity-10">
+                                <i data-lucide="message-square" class="w-32 h-32"></i>
+                            </div>
+                            <div class="relative z-10 space-y-3">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-serenity-400 block">Simulador en Vivo</span>
+                                <h3 class="font-bold text-sm text-white flex items-center space-x-2">
+                                    <i data-lucide="smartphone" class="w-4 h-4 text-mint-500"></i>
+                                    <span>Vista Previa del Mensaje Recibido</span>
+                                </h3>
+                                <p class="text-xs text-slate-400">
+                                    Así visualiza tu contacto la alerta cuando se activa el protocolo. Tu diario íntimo se mantiene 100% privado.
+                                </p>
+
+                                <!-- Simulated SMS Card -->
+                                <div id="notification-preview-box" class="bg-slate-800/90 border border-slate-700 p-4 rounded-xl space-y-2 mt-4">
+                                    <div class="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-700 pb-2">
+                                        <span class="font-semibold text-serenity-300">SMS / WhatsApp Institucional</span>
+                                        <span>Ahora</span>
+                                    </div>
+                                    <p class="text-xs text-slate-200 leading-relaxed font-mono">
+                                        "Hola Diego, Serenidad U te envía este mensaje confidencial porque Valeria te eligió como su contacto de apoyo. El sistema ha percibido un patrón sostenido de cansancio o alto estrés durante los últimos días. Te sugerimos enviarle un mensaje cordial o invitarle un café. Gracias por ser su red de contención."
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 7: RECOMENDACIONES -->
+                <section id="tab-recomendaciones" class="tab-content hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Recomendaciones & Ejercicios Guiados</h2>
+                        <p class="text-xs text-slate-500">Herramientas de autoregulación emocional y pausa activa para momentos de alta tensión.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Breathing Widget (4-7-8) -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center space-y-4">
+                            <h3 class="font-bold text-slate-800 text-sm">Respiración Guiada (Técnica 4-7-8)</h3>
+                            <p class="text-xs text-slate-500 max-w-sm">Inhala en 4s, sostén durante 7s y exhala despacio en 8s para activar la respuesta parasimpática.</p>
+
+                            <!-- Interactive Breathing Circle -->
+                            <div class="relative w-40 h-40 flex items-center justify-center !my-8">
+                                <div id="breath-circle" class="breath-circle absolute inset-0 rounded-full bg-serenity-100 border border-serenity-300"></div>
+                                <div class="relative z-10 w-24 h-24 rounded-full bg-gradient-to-tr from-serenity-400 to-lavender-500 text-white flex flex-col items-center justify-center shadow-lg">
+                                    <span id="breath-phase" class="text-xs font-bold uppercase tracking-wider">Inhala</span>
+                                    <span id="breath-timer" class="text-xl font-extrabold">4s</span>
+                                </div>
+                            </div>
+
+                            <button onclick="toggleBreathingExercise(this)" class="bg-serenity-600 hover:bg-serenity-700 text-white font-medium px-5 py-2 rounded-xl text-xs shadow-sm transition">
+                                Iniciar Ejercicio
+                            </button>
+                        </div>
+
+                        <!-- Grounding 5-4-3-2-1 Technique -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <h3 class="font-bold text-slate-800 text-sm">Técnica de Anclaje (Grounding 5-4-3-2-1)</h3>
+                            <p class="text-xs text-slate-500">Útil durante episodios de ansiedad o pensamiento acelerado antes de exponer o presentar exámenes.</p>
+
+                            <div class="space-y-2 text-xs">
+                                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center space-x-3">
+                                    <span class="w-6 h-6 rounded-full bg-serenity-100 text-serenity-700 font-bold flex items-center justify-center text-xs flex-shrink-0">5</span>
+                                    <span class="text-slate-700">Observa 5 cosas a tu alrededor en el salón o espacio.</span>
+                                </div>
+                                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center space-x-3">
+                                    <span class="w-6 h-6 rounded-full bg-lavender-100 text-lavender-700 font-bold flex items-center justify-center text-xs flex-shrink-0">4</span>
+                                    <span class="text-slate-700">Toca 4 objetos físicos (tu cuaderno, mesa, ropa).</span>
+                                </div>
+                                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center space-x-3">
+                                    <span class="w-6 h-6 rounded-full bg-mint-100 text-mint-700 font-bold flex items-center justify-center text-xs flex-shrink-0">3</span>
+                                    <span class="text-slate-700">Escucha 3 sonidos ambientales distantes.</span>
+                                </div>
+                                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center space-x-3">
+                                    <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 font-bold flex items-center justify-center text-xs flex-shrink-0">2</span>
+                                    <span class="text-slate-700">Siente 2 olores presentes en el aire.</span>
+                                </div>
+                                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center space-x-3">
+                                    <span class="w-6 h-6 rounded-full bg-red-100 text-red-700 font-bold flex items-center justify-center text-xs flex-shrink-0">1</span>
+                                    <span class="text-slate-700">Saborea 1 gusto o toma un sorbo de agua.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 8: SECCIÓN CONCEPTUAL DE IA Y ML -->
+                <section id="tab-ia" class="tab-content hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">IA & Machine Learning Aplicado</h2>
+                        <p class="text-xs text-slate-500">Explicación técnica de cómo Serenidad U procesa el lenguaje y detecta tendencias con modelos de Google Cloud.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Component 1: Sentiment Analysis NLP -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                            <div class="w-10 h-10 rounded-xl bg-lavender-100 text-lavender-700 flex items-center justify-center">
+                                <i data-lucide="message-square-code" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-base">1. Análisis de Sentimiento con Gemini NLP</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                El texto escrito en el diario es procesado mediante la API de <strong>Natural Language de Google Cloud / Gemini Pro</strong> para extraer puntuaciones de polaridad (-1.0 a +1.0) y magnitud de carga emocional, identificando matices sutiles de desesperanza o agotamiento extremo que los números de sliders no logran reflejar.
+                            </p>
+                        </div>
+
+                        <!-- Component 2: Pattern Engine Vertex AI -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                            <div class="w-10 h-10 rounded-xl bg-serenity-100 text-serenity-700 flex items-center justify-center">
+                                <i data-lucide="line-chart" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-base">2. Detección de Deterioro con Vertex AI</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Un modelo secuencial de <strong>Time-Series en Vertex AI AutoML</strong> analiza ventanas móviles de 7 días. El sistema ignora desviaciones puntuales (ej. estrés repentino antes de un examen) pero enciende banderas rojas si la curva de bienestar muestra una pendiente negativa constante sin señal de recuperación.
+                            </p>
+                        </div>
+
+                        <!-- Component 3: Risk Classification -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                            <div class="w-10 h-10 rounded-xl bg-mint-100 text-mint-700 flex items-center justify-center">
+                                <i data-lucide="tags" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-base">3. Clasificación Automática de Contextos</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Modelos de clasificación multietiqueta correlacionan el texto libre con los contextuales (exámenes, problemas familiares, privación de sueño) para ofrecer al estudiante insights de causa-efecto ("Tu estrés aumenta 40% en semanas con entregas simultáneas").
+                            </p>
+                        </div>
+
+                        <!-- Component 4: Smart Alerting & Privacy -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                                <i data-lucide="shield" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-base">4. Generación Discreta de Alertas</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                El motor de reglas de IA genera mensajes resumidos con recomendaciones empáticas dirigidos a los contactos seleccionados por el usuario, evitando enviar el contenido verbatim de las entradas para garantizar 100% de confidencialidad.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 9: ARQUITECTURA GOOGLE CLOUD -->
+                <section id="tab-gcp" class="tab-content hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Arquitectura Cloud Propuesta (Google Cloud)</h2>
+                        <p class="text-xs text-slate-500">Diseño conceptual de infraestructura cloud para producción con altos estándares de seguridad y escalabilidad.</p>
+                    </div>
+
+                    <!-- Architecture Flow Diagram Card -->
+                    <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <h3 class="font-bold text-slate-800 text-sm border-b border-slate-100 pb-3 flex items-center space-x-2">
+                            <i data-lucide="network" class="w-4 h-4 text-serenity-600"></i>
+                            <span>Diagrama de Flujo del Sistema en GCP</span>
+                        </h3>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-center">
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                                <div class="w-8 h-8 rounded-lg bg-serenity-600 text-white flex items-center justify-center mx-auto text-xs font-bold">1</div>
+                                <h4 class="font-bold text-xs text-slate-800">Cloud Run</h4>
+                                <p class="text-[11px] text-slate-500">Frontend React/HTML + Web App servida de forma autogestionada y sin servidor.</p>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                                <div class="w-8 h-8 rounded-lg bg-lavender-500 text-white flex items-center justify-center mx-auto text-xs font-bold">2</div>
+                                <h4 class="font-bold text-xs text-slate-800">Vertex AI & NLP</h4>
+                                <p class="text-[11px] text-slate-500">Análisis de polaridad de texto e inferencia de patrones secuenciales en tiempo real.</p>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                                <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center mx-auto text-xs font-bold">3</div>
+                                <h4 class="font-bold text-xs text-slate-800">Pub/Sub + Functions</h4>
+                                <p class="text-[11px] text-slate-500">Desacoplamiento de eventos de alerta y despacho de SMS/Email a contactos.</p>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                                <div class="w-8 h-8 rounded-lg bg-mint-500 text-white flex items-center justify-center mx-auto text-xs font-bold">4</div>
+                                <h4 class="font-bold text-xs text-slate-800">Cloud SQL & KMS</h4>
+                                <p class="text-[11px] text-slate-500">Base de datos PostgreSQL encriptada con Customer-Managed Encryption Keys.</p>
+                            </div>
+                        </div>
+
+                        <!-- GCP Detailed Services Table -->
+                        <div class="overflow-x-auto pt-4">
+                            <table class="w-full text-left text-xs text-slate-600">
+                                <thead class="bg-slate-50 text-slate-700 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3">Servicio GCP</th>
+                                        <th class="p-3">Componente</th>
+                                        <th class="p-3">Rol en Serenidad U</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr>
+                                        <td class="p-3 font-semibold text-slate-800">Cloud Run / App Engine</td>
+                                        <td class="p-3">Capa de Presentación</td>
+                                        <td class="p-3">Aloja la aplicación web ligera responsive para estudiantes y psicólogos.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-semibold text-slate-800">Cloud SQL (PostgreSQL)</td>
+                                        <td class="p-3">Persistencia Estructurada</td>
+                                        <td class="p-3">Almacena información de usuarios, contactos de red y registros históricos.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-semibold text-slate-800">Vertex AI & NLP API</td>
+                                        <td class="p-3">Motor de Machine Learning</td>
+                                        <td class="p-3">Procesa entradas libres de texto y detecta tendencias de deterioro continuo.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-semibold text-slate-800">Cloud Pub/Sub & Functions</td>
+                                        <td class="p-3">Orquestación de Eventos</td>
+                                        <td class="p-3">Dispara notificaciones de alertas en segundo plano sin ralentizar la experiencia del usuario.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-semibold text-slate-800">Secret Manager & IAM/IAP</td>
+                                        <td class="p-3">Seguridad & Cifrado</td>
+                                        <td class="p-3">Gestiona claves criptográficas y restringe el acceso al personal no autorizado.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- FOOTER -->
+            <footer class="bg-white border-t border-slate-200 px-6 py-4 text-xs text-slate-500 flex flex-col sm:flex-row justify-between items-center gap-2 mt-auto">
+                <div class="flex items-center space-x-2">
+                    <span class="font-bold text-slate-700">Serenidad U</span>
+                    <span>© 2026 Prototipo Académico MVP</span>
+                </div>
+                <div class="flex items-center space-x-4 text-[11px]">
+                    <a href="#" onclick="event.preventDefault(); showToast('Documento de Términos & Privacidad Simulado')" class="hover:underline">Privacidad de Datos</a>
+                    <span>·</span>
+                    <a href="#" onclick="event.preventDefault(); showToast('Protocolo de Emergencia: En caso de crisis real acudir al centro médico más cercano o llamar al 800 911 2000')" class="hover:underline">Líneas de Crisis</a>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- TOAST (non-blocking notifications) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[60] space-y-2 max-w-sm w-[calc(100%-2rem)] sm:w-auto pointer-events-none"></div>
+
+    <!-- JAVASCRIPT APP LOGIC -->
+    <script>
+        // --- MOCK STATE DATA ---
+        const NEGATIVE_EMOTIONS = ['Ansioso', 'Agotado', 'Triste', 'Enojado'];
+        const DEFAULT_EMOTION = { name: 'Ansioso', emoji: '😰' };
+
+        const state = {
+            selectedEmotion: DEFAULT_EMOTION.name,
+            selectedEmotionEmoji: DEFAULT_EMOTION.emoji,
+            activeAlerts: 1,
+            streak: 5,
+            journalEntries: [
+                { id: 1, date: 'Hoy, 09:30 AM', emotion: 'Ansioso', emoji: '😰', stress: 8, energy: 4, text: 'Me siento abrumado por el proyecto final de algoritmos, siento que no me dará tiempo...', tags: ['Examen / Entrega', 'Poco Sueño'], sentimentScore: -0.65 },
+                { id: 2, date: 'Ayer, 08:15 PM', emotion: 'Agotado', emoji: '😫', stress: 7, energy: 3, text: 'Tuve clases todo el día y no pude avanzar a mis tareas. Muy cansado.', tags: ['Examen / Entrega'], sentimentScore: -0.45 },
+                { id: 3, date: '05 Nov, 07:00 PM', emotion: 'Triste', emoji: '😢', stress: 8, energy: 3, text: 'Siento mucha presión de mi familia por las calificaciones este semestre.', tags: ['Familia'], sentimentScore: -0.70 },
+                { id: 4, date: '04 Nov, 10:00 AM', emotion: 'Tranquilo', emoji: '😌', stress: 4, energy: 6, text: 'Logré descansar 8 horas y salí a caminar temprano por el campus.', tags: ['Salud Física'], sentimentScore: 0.50 }
+            ]
+        };
+
+        const charts = {};
+
+        // --- INIT APP & CHARTS ---
+        window.addEventListener('load', function () {
+            if (window.lucide) lucide.createIcons();
+            highlightEmotion(DEFAULT_EMOTION.name);
+            renderRecentEntries();
+            updateKPIs();
+            if (window.Chart) {
+                initCharts();
+            } else {
+                console.warn('Chart.js no se pudo cargar; las gráficas no se mostrarán.');
+            }
+        });
+
+        // --- HELPERS ---
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'bg-slate-900 text-white',
+                success: 'bg-mint-700 text-white',
+                warning: 'bg-amber-500 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.setAttribute('role', 'status');
+            toast.className = `toast pointer-events-auto ${colors[type] || colors.info} text-xs px-4 py-3 rounded-xl shadow-lg animate-fadeIn`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.3s';
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // --- NAVIGATION TABS ---
+        function switchTab(tabId) {
+            const target = document.getElementById(tabId);
+            if (!target) return;
+
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('animate-fadeIn');
+            });
+            target.classList.remove('hidden');
+            // Restart the fade-in animation
+            void target.offsetWidth;
+            target.classList.add('animate-fadeIn');
+
+            // Update active state on sidebar
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabId);
+            });
+
+            // Scroll content back to top
+            const main = document.querySelector('main');
+            if (main) main.scrollTop = 0;
+
+            // Close mobile menu if open
+            closeSidebar();
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const isOpen = !sidebar.classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-backdrop').classList.toggle('hidden', !isOpen);
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebar-backdrop').classList.add('hidden');
+        }
+
+        // --- DIARIO INTERACTIVO LOGIC ---
+        function highlightEmotion(emotion) {
+            document.querySelectorAll('.emotion-btn').forEach(btn => {
+                const isSelected = btn.querySelector('span:last-child').textContent.trim() === emotion;
+                btn.classList.toggle('active', isSelected);
+                btn.classList.toggle('border-serenity-400', isSelected);
+                btn.classList.toggle('bg-serenity-50', isSelected);
+                btn.setAttribute('aria-pressed', isSelected);
+            });
+        }
+
+        function selectEmotion(btn, emotion, emoji) {
+            state.selectedEmotion = emotion;
+            state.selectedEmotionEmoji = emoji;
+            highlightEmotion(emotion);
+        }
+
+        function setTagActive(btn, active) {
+            btn.classList.toggle('active', active);
+            btn.classList.toggle('bg-serenity-100', active);
+            btn.classList.toggle('text-serenity-800', active);
+            btn.classList.toggle('border-serenity-300', active);
+            btn.setAttribute('aria-pressed', active);
+        }
+
+        function toggleTag(btn) {
+            setTagActive(btn, !btn.classList.contains('active'));
+        }
+
+        function updateSliderLabels() {
+            document.getElementById('energy-val').innerText = document.getElementById('energy-range').value + ' / 10';
+            document.getElementById('stress-val').innerText = document.getElementById('stress-range').value + ' / 10';
+        }
+
+        function resetJournalForm() {
+            document.getElementById('journal-form').reset();
+            updateSliderLabels();
+            document.querySelectorAll('.tag-btn').forEach(btn => setTagActive(btn, false));
+            state.selectedEmotion = DEFAULT_EMOTION.name;
+            state.selectedEmotionEmoji = DEFAULT_EMOTION.emoji;
+            highlightEmotion(DEFAULT_EMOTION.name);
+        }
+
+        function computeSentiment(emotion, stress, energy) {
+            // Simulated NLP polarity in [-1, 1]
+            const raw = NEGATIVE_EMOTIONS.includes(emotion) ? -(stress / 10) : (energy / 10);
+            return Math.round(raw * 100) / 100;
+        }
+
+        function handleJournalSubmit(event) {
+            event.preventDefault();
+            const text = document.getElementById('journal-text').value.trim();
+            if (!text) {
+                showToast('Escribe algo en tu diario antes de guardar.', 'warning');
+                document.getElementById('journal-text').focus();
+                return;
+            }
+            const energy = parseInt(document.getElementById('energy-range').value, 10);
+            const stress = parseInt(document.getElementById('stress-range').value, 10);
+            const activeTags = Array.from(document.querySelectorAll('.tag-btn.active')).map(b => b.innerText.trim());
+            const sentimentScore = computeSentiment(state.selectedEmotion, stress, energy);
+
+            const now = new Date();
+            const time = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+
+            const newEntry = {
+                id: Date.now(),
+                date: 'Hoy, ' + time,
+                emotion: state.selectedEmotion,
+                emoji: state.selectedEmotionEmoji,
+                stress: stress,
+                energy: energy,
+                text: text,
+                tags: activeTags,
+                sentimentScore: sentimentScore
+            };
+
+            state.journalEntries.unshift(newEntry);
+
+            resetJournalForm();
+            renderRecentEntries();
+            updateKPIs();
+            updateCharts(newEntry);
+
+            showToast('¡Registro guardado! El motor NLP asignó un score de polaridad de ' + sentimentScore.toFixed(2) + '.', 'success');
+            switchTab('tab-dashboard');
+        }
+
+        // Builds one entry card. full = true shows the whole text and energy (history view).
+        function buildEntryCard(entry, full = false) {
+            const item = document.createElement('div');
+            item.className = (full ? 'history-entry' : 'recent-entry') + ' p-4 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3';
+            item.innerHTML = `
+                <div class="flex items-start space-x-3 min-w-0">
+                    <span class="text-2xl p-2 rounded-xl bg-white shadow-sm border border-slate-100">${entry.emoji}</span>
+                    <div class="min-w-0">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-bold text-xs text-slate-800">${escapeHTML(entry.emotion)}</span>
+                            <span class="text-[10px] text-slate-400">· ${escapeHTML(entry.date)}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 ${full ? 'whitespace-pre-line break-words' : 'line-clamp-1'} mt-0.5">${escapeHTML(entry.text)}</p>
+                        <div class="flex flex-wrap gap-1 mt-1.5">
+                            ${entry.tags.map(t => `<span class="text-[9px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500">${escapeHTML(t)}</span>`).join('')}
+                        </div>
+                    </div>
+                </div>
+                <div class="text-right text-[11px] text-slate-500 w-full sm:w-auto flex sm:flex-col justify-between items-center sm:items-end border-t sm:border-0 border-slate-100 pt-2 sm:pt-0 flex-shrink-0">
+                    <span>Estrés: <strong>${entry.stress}/10</strong></span>
+                    ${full ? `<span>Energía: <strong>${entry.energy}/10</strong></span>` : ''}
+                    <span class="${entry.sentimentScore < 0 ? 'text-alertSoft' : 'text-mint-700'} font-semibold">NLP: ${entry.sentimentScore.toFixed(2)}</span>
+                </div>
+            `;
+            return item;
+        }
+
+        function renderRecentEntries() {
+            const container = document.getElementById('dashboard-recent-entries');
+            container.innerHTML = '';
+            state.journalEntries.slice(0, 3).forEach(entry => container.appendChild(buildEntryCard(entry)));
+
+            document.getElementById('kpi-total-entries').innerText = state.journalEntries.length;
+            const last = state.journalEntries[0];
+            document.getElementById('kpi-last-entry').innerText = last ? 'Última: ' + last.date : 'Sin registros';
+
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-entries');
+            const filter = document.getElementById('history-filter').value;
+            const entries = filter === 'all'
+                ? state.journalEntries
+                : state.journalEntries.filter(e => e.emotion === filter);
+
+            container.innerHTML = '';
+            if (entries.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">No hay entradas con esta emoción todavía.</p>';
+            } else {
+                entries.forEach(entry => container.appendChild(buildEntryCard(entry, true)));
+            }
+            document.getElementById('history-count').innerText =
+                entries.length + (entries.length === 1 ? ' entrada' : ' entradas');
+        }
+
+        function showAllEntries() {
+            switchTab('tab-diario');
+            document.getElementById('history-filter').value = 'all';
+            renderHistory();
+            document.getElementById('journal-history').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function updateKPIs() {
+            const entries = state.journalEntries;
+            // Wellbeing score from the latest 7 entries: low stress + high energy = better
+            const recent = entries.slice(0, 7);
+            const avgStress = recent.reduce((acc, e) => acc + e.stress, 0) / recent.length;
+            const avgEnergy = recent.reduce((acc, e) => acc + e.energy, 0) / recent.length;
+            const score = Math.max(0, Math.min(100, Math.round(((10 - avgStress) + avgEnergy) * 5 + 20)));
+
+            const scoreEl = document.getElementById('kpi-score');
+            const bar = document.getElementById('kpi-score-bar');
+            const status = document.getElementById('kpi-score-status');
+            scoreEl.innerText = score;
+            bar.style.width = score + '%';
+
+            let label, color, barColor;
+            if (score >= 70) { label = 'Estable'; color = 'text-mint-700'; barColor = 'bg-mint-500'; }
+            else if (score >= 45) { label = 'Moderado'; color = 'text-amber-600'; barColor = 'bg-serenity-400'; }
+            else { label = 'En riesgo'; color = 'text-alertSoft'; barColor = 'bg-alertSoft'; }
+            status.innerText = 'Estado: ' + label;
+            status.className = `text-[10px] ${color} font-medium mt-2 block`;
+            bar.className = `${barColor} h-full rounded-full transition-all duration-500`;
+
+            document.getElementById('kpi-alerts-count').innerText = state.activeAlerts;
+            const badge = document.getElementById('alert-badge');
+            badge.innerText = state.activeAlerts + (state.activeAlerts === 1 ? ' Activa' : ' Activas');
+            badge.classList.toggle('hidden', state.activeAlerts === 0);
+        }
+
+        // --- ALERTS ---
+        function resolveAlert() {
+            if (state.activeAlerts === 0) return;
+            state.activeAlerts = 0;
+
+            const icon = document.getElementById('alert-item-1-icon');
+            icon.className = 'w-9 h-9 rounded-xl bg-mint-100 text-mint-700 flex items-center justify-center flex-shrink-0 mt-0.5';
+            icon.innerHTML = '<i data-lucide="check-circle-2" class="w-5 h-5"></i>';
+
+            const status = document.getElementById('alert-item-1-status');
+            status.className = 'bg-slate-100 text-slate-600 text-[10px] font-medium px-2 py-0.5 rounded-full';
+            status.innerText = 'Resuelta';
+
+            document.getElementById('alert-item-1-actions').innerHTML = '<span class="text-xs text-slate-400 font-medium">Resuelta por ti</span>';
+            document.getElementById('alert-item-1').classList.add('opacity-75');
+
+            if (window.lucide) lucide.createIcons();
+            updateKPIs();
+            showToast('Alerta marcada como resuelta.', 'success');
+        }
+
+        // --- NOTIFICATION SIMULATOR ---
+        function triggerNotificationSim(contactName, alertLevel) {
+            const previewBox = document.getElementById('notification-preview-box');
+            const name = escapeHTML(contactName);
+            previewBox.innerHTML = `
+                <div class="flex items-center justify-between text-[11px] text-slate-400 border-b border-slate-700 pb-2">
+                    <span class="font-semibold text-mint-400">SMS Enviado a: ${name}</span>
+                    <span>Ahora</span>
+                </div>
+                <p class="text-xs text-slate-200 leading-relaxed font-mono">
+                    "[Serenidad U - ${escapeHTML(alertLevel)}]: Hola ${name}, Valeria te ha asignado como su contacto de confianza. Nuestro sistema ha detectado una tendencia continuada de agotamiento emocional durante los últimos días. Te sugerimos ponerte en contacto con ella de forma discreta para ofrecerle tu apoyo. Su contenido personal se mantiene 100% privado."
+                </p>
+            `;
+            switchTab('tab-red');
+            showToast('Señal de prueba enviada a ' + contactName + ' (simulado).');
+        }
+
+        // --- BREATHING EXERCISE TIMER (4-7-8) ---
+        const BREATH_PHASES = [
+            { key: 'inhale', label: 'Inhala', seconds: 4, scale: 1.25, opacity: 0.9 },
+            { key: 'hold', label: 'Sostén', seconds: 7, scale: 1.25, opacity: 0.9 },
+            { key: 'exhale', label: 'Exhala', seconds: 8, scale: 1, opacity: 0.6 }
+        ];
+        let breathInterval = null;
+        let isBreathing = false;
+
+        function setBreathPhase(phase) {
+            const circle = document.getElementById('breath-circle');
+            document.getElementById('breath-phase').innerText = phase.label;
+            document.getElementById('breath-timer').innerText = phase.seconds + 's';
+            circle.style.transitionDuration = phase.seconds + 's';
+            circle.style.transform = `scale(${phase.scale})`;
+            circle.style.opacity = phase.opacity;
+        }
+
+        function toggleBreathingExercise(btn) {
+            const circle = document.getElementById('breath-circle');
+
+            if (isBreathing) {
+                clearInterval(breathInterval);
+                breathInterval = null;
+                isBreathing = false;
+                btn.innerText = 'Iniciar Ejercicio';
+                document.getElementById('breath-phase').innerText = 'Inhala';
+                document.getElementById('breath-timer').innerText = '4s';
+                circle.style.transitionDuration = '0.6s';
+                circle.style.transform = 'scale(1)';
+                circle.style.opacity = 0.6;
+                return;
+            }
+
+            isBreathing = true;
+            btn.innerText = 'Detener Ejercicio';
+
+            let phaseIndex = 0;
+            let count = BREATH_PHASES[0].seconds;
+            setBreathPhase(BREATH_PHASES[0]);
+
+            breathInterval = setInterval(() => {
+                count--;
+                if (count <= 0) {
+                    phaseIndex = (phaseIndex + 1) % BREATH_PHASES.length;
+                    count = BREATH_PHASES[phaseIndex].seconds;
+                    setBreathPhase(BREATH_PHASES[phaseIndex]);
+                } else {
+                    document.getElementById('breath-timer').innerText = count + 's';
+                }
+            }, 1000);
+        }
+
+        // --- CHART JS INITIALIZATION ---
+        const EMOTION_COLORS = {
+            'Ansioso': '#7E57C2',
+            'Agotado': '#FF7043',
+            'Tranquilo': '#26A69A',
+            'Triste': '#357ABD',
+            'Feliz': '#FFB74D',
+            'Enojado': '#E53935'
+        };
+
+        function initCharts() {
+            // Chart 1: Evolution (Line)
+            charts.evolution = new Chart(document.getElementById('chart-evolution'), {
+                type: 'line',
+                data: {
+                    labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4 (Actual)'],
+                    datasets: [
+                        {
+                            label: 'Nivel de Estrés',
+                            data: [4.2, 5.5, 6.8, 7.8],
+                            borderColor: '#FF7043',
+                            backgroundColor: 'rgba(255, 112, 67, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Nivel de Energía',
+                            data: [7.5, 6.2, 5.0, 4.1],
+                            borderColor: '#4A90E2',
+                            backgroundColor: 'rgba(74, 144, 226, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                    },
+                    scales: {
+                        y: { min: 0, max: 10 }
+                    }
+                }
+            });
+
+            // Chart 2: Distribution (Doughnut) - counts per emotion (historical base + new entries)
+            const labels = ['Ansioso', 'Agotado', 'Tranquilo', 'Triste', 'Feliz', 'Enojado'];
+            charts.distribution = new Chart(document.getElementById('chart-distribution'), {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: [9, 5, 3, 2, 1, 0],
+                        backgroundColor: labels.map(l => EMOTION_COLORS[l])
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                    const pct = total ? Math.round(ctx.parsed / total * 100) : 0;
+                                    return ` ${ctx.label}: ${ctx.parsed} registros (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCharts(entry) {
+            if (!charts.evolution || !charts.distribution) return;
+
+            // Blend the new entry into the current week average
+            const evo = charts.evolution.data.datasets;
+            const last = evo[0].data.length - 1;
+            evo[0].data[last] = Math.round(((evo[0].data[last] * 4 + entry.stress) / 5) * 10) / 10;
+            evo[1].data[last] = Math.round(((evo[1].data[last] * 4 + entry.energy) / 5) * 10) / 10;
+            charts.evolution.update();
+
+            const dist = charts.distribution.data;
+            const idx = dist.labels.indexOf(entry.emotion);
+            if (idx !== -1) {
+                dist.datasets[0].data[idx] += 1;
+                charts.distribution.update();
+            }
+        }
+    </script>
+</body>
+</html>
